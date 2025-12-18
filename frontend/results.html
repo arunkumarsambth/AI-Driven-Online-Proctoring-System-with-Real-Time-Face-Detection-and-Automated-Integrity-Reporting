@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Exam Result - Proctoring System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .integrity-card {
+            border-top: 5px solid;
+        }
+
+        .high {
+            border-color: #198754;
+        }
+
+        .medium {
+            border-color: #ffc107;
+        }
+
+        .low {
+            border-color: #dc3545;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark mb-4">
+        <div class="container">
+            <span class="navbar-brand">Exam Completion Report</span>
+            <a href="dashboard.html" class="btn btn-outline-light">Back to Portal</a>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <!-- Session Info -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h2 id="examTitle" class="card-title">Exam Title</h2>
+                        <p class="text-muted mb-0">Completed on: <span id="completionTime">-</span></p>
+                    </div>
+                </div>
+
+                <!-- Integrity Score -->
+                <div id="integrityCard" class="card integrity-card shadow mb-4">
+                    <div class="card-body text-center">
+                        <h4 class="text-muted">Proctoring Integrity Score</h4>
+                        <div class="display-1 fw-bold" id="integrityScore">100</div>
+                        <p id="integrityStatus" class="mt-2 fw-bold"></p>
+                    </div>
+                </div>
+
+                <!-- Violation Logs -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Violation Details</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Type</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="violationTableBody">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="noViolations" class="text-center p-4 d-none">
+                            <p class="text-success mb-0">No violations recorded. Perfect integrity!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script>
+        const sessionId = localStorage.getItem('sessionId');
+
+        async function loadResults() {
+            if (!sessionId) {
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            try {
+                // Fetch Session
+                const sessionResponse = await fetch(`http://localhost:8080/api/exams/sessions/${sessionId}`, {
+                    headers: getAuthHeaders()
+                });
+                const session = await sessionResponse.json();
+
+                document.getElementById('examTitle').innerText = session.exam.title;
+                document.getElementById('completionTime').innerText = new Date(session.endTime).toLocaleString();
+
+                const score = session.integrityScore;
+                document.getElementById('integrityScore').innerText = score;
+
+                const card = document.getElementById('integrityCard');
+                const status = document.getElementById('integrityStatus');
+
+                if (score >= 90) {
+                    card.classList.add('high');
+                    status.innerText = 'Excellent - Trusted Submission';
+                    status.className = 'mt-2 fw-bold text-success';
+                } else if (score >= 70) {
+                    card.classList.add('medium');
+                    status.innerText = 'Moderate - Minor Issues Flagged';
+                    status.className = 'mt-2 fw-bold text-warning';
+                } else {
+                    card.classList.add('low');
+                    status.innerText = 'Critical - Multiple Violations Detected';
+                    status.className = 'mt-2 fw-bold text-danger';
+                }
+
+                // Fetch Violations
+                const violationResponse = await fetch(`http://localhost:8080/api/violations/${sessionId}`, {
+                    headers: getAuthHeaders()
+                });
+                const violations = await violationResponse.json();
+                const tbody = document.getElementById('violationTableBody');
+
+                if (violations.length === 0) {
+                    document.getElementById('noViolations').classList.remove('d-none');
+                } else {
+                    violations.forEach(v => {
+                        const row = `
+                            <tr>
+                                <td>${new Date(v.timestamp).toLocaleTimeString()}</td>
+                                <td><span class="badge ${getBadgeClass(v.violationType)}">${v.violationType}</span></td>
+                                <td>${v.message}</td>
+                            </tr>
+                        `;
+                        tbody.innerHTML += row;
+                    });
+                }
+
+            } catch (e) {
+                console.error(e);
+                alert('Failed to load results.');
+            }
+        }
+
+        function getBadgeClass(type) {
+            switch (type) {
+                case 'TAB_SWITCH': return 'bg-danger';
+                case 'MULTIPLE_FACES': return 'bg-warning text-dark';
+                case 'FACE_NOT_FOUND': return 'bg-secondary';
+                default: return 'bg-info';
+            }
+        }
+
+        window.onload = loadResults;
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Teacher Dashboard - Proctoring System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .card-stats {
+            border-left: 4px solid #0d6efd;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark mb-4">
+        <div class="container">
+            <span class="navbar-brand">Proctoring System - Examiner Panel</span>
+            <button class="btn btn-outline-light" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Welcome, <span id="teacherName">Teacher</span></h2>
+            <a href="create_exam.html" class="btn btn-primary">+ Create New Exam</a>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Your Exams</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Access Code</th>
+                                    <th>Schedule</th>
+                                    <th>Questions</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="examTableBody">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script>
+        document.getElementById('teacherName').innerText = localStorage.getItem('username');
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+
+        async function loadExams() {
+            try {
+                const response = await fetch('http://localhost:8080/api/exams', {
+                    headers: getAuthHeaders()
+                });
+                const exams = await response.json();
+                const tbody = document.getElementById('examTableBody');
+                tbody.innerHTML = '';
+
+                exams.filter(e => e.createdBy?.username === localStorage.getItem('username'))
+                    .forEach(exam => {
+                        const row = `
+                        <tr>
+                            <td><strong>${exam.title}</strong></td>
+                            <td><code>${exam.accessCode}</code></td>
+                            <td>${new Date(exam.startTime).toLocaleString()}</td>
+                            <td>${exam.questions ? exam.questions.length : 0}</td>
+                            <td>
+                                <a href="exam_sessions.html?examId=${exam.id}" class="btn btn-sm btn-primary">View Results</a>
+                            </td>
+                        </tr>
+                    `;
+                        tbody.innerHTML += row;
+                    });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        window.onload = loadExams;
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Exam In Progress - Proctoring System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        #video-container {
+            position: relative;
+            width: 640px;
+            height: 480px;
+            margin: 0 auto;
+            border: 2px solid #333;
+            background: #000;
+        }
+
+        video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .status-box {
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-danger">
+        <div class="container justify-content-center">
+            <span class="navbar-brand">⚠️ PROCTORING ACTIVE</span>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- Left Side: Questions -->
+            <div class="col-md-7">
+                <div id="quizContainer" class="card shadow p-4" style="min-height: 500px">
+                    <h3 id="examTitle">Loading Exam...</h3>
+                    <hr>
+                    <div id="questionsArea">
+                        <!-- Questions will be injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Proctoring -->
+            <div class="col-md-5">
+                <div id="connectionStatus" class="alert alert-warning py-2 mb-3">Connecting...</div>
+
+                <div id="video-container" class="mb-3" style="width: 100%; height: auto; max-width: 400px">
+                    <video id="video" autoplay muted style="width: 100%; height: auto; position: static"></video>
+                    <canvas id="overlay" style="width: 100%; height: auto; position: absolute; top:0; left:0"></canvas>
+                </div>
+
+                <div class="card bg-dark text-white shadow">
+                    <div class="card-body">
+                        <h6>Proctoring Controls</h6>
+                        <small class="text-secondary d-block mb-3">Maintaining integrity: Tab changes or looking away
+                            will terminate your exam.</small>
+                        <button class="btn btn-outline-danger w-100" onclick="submitExam()">Manual Submit</button>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <h6>System Logs:</h6>
+                    <div id="logs"
+                        style="height: 120px; overflow-y: auto; font-size: 11px; border: 1px solid #ccc; background: white; padding: 5px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dependencies -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/exam_logic.js"></script>
+    <script src="js/proctor.js"></script>
+</body>
+
+</html>
